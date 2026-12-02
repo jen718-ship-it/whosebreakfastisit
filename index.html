@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breakfast Sentence Game</title>
+  <style>
+    :root {
+      --ink: #1e2330;
+      --paper: #fffdf7;
+      --sun: #ffd34d;
+      --berry: #df3b57;
+      --leaf: #23a678;
+      --sky: #43a8e8;
+      --grape: #6a4bd9;
+      --line: rgba(30, 35, 48, 0.16);
+      --shadow: 0 18px 35px rgba(30, 35, 48, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Comic Sans MS", "Comic Sans", cursive;
+      background:
+        radial-gradient(circle at 18% 14%, rgba(255, 211, 77, 0.34), transparent 26%),
+        radial-gradient(circle at 86% 18%, rgba(67, 168, 232, 0.24), transparent 27%),
+        linear-gradient(135deg, #fff7d6 0%, #f8fbff 47%, #fff2f3 100%);
+      overflow-x: hidden;
+    }
+
+    .game {
+      width: min(1180px, calc(100vw - 28px));
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 18px 0 22px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .score {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 52px;
+    }
+
+    .dot {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--line);
+      box-shadow: 0 5px 0 rgba(30, 35, 48, 0.08);
+      position: relative;
+    }
+
+    .dot.done {
+      border-color: #177e5f;
+      background: var(--leaf);
+    }
+
+    .dot.done::after {
+      content: "";
+      position: absolute;
+      inset: 9px 8px 10px 10px;
+      border: solid #ffffff;
+      border-width: 0 5px 5px 0;
+      transform: rotate(45deg);
+    }
+
+    .iconbar {
+      display: flex;
+      gap: 10px;
+    }
+
+    .icon-button {
+      width: 52px;
+      height: 52px;
+      border: 0;
+      border-radius: 16px;
+      color: #ffffff;
+      font-size: 26px;
+      background: var(--ink);
+      box-shadow: 0 6px 0 rgba(30, 35, 48, 0.22);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 140ms ease, box-shadow 140ms ease;
+    }
+
+    .icon-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 rgba(30, 35, 48, 0.18);
+    }
+
+    .icon-button:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 rgba(30, 35, 48, 0.18);
+    }
+
+    .board {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(320px, 47%) 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .photo-panel,
+    .play-panel {
+      border-radius: 24px;
+      border: 4px solid rgba(255, 255, 255, 0.82);
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .photo-panel {
+      position: relative;
+      min-height: 430px;
+    }
+
+    .photo {
+      width: 100%;
+      height: 100%;
+      min-height: 430px;
+      object-fit: contain;
+      background: #fffdf7;
+      display: block;
+    }
+
+    .stamp {
+      position: absolute;
+      left: 18px;
+      bottom: 18px;
+      min-width: 82px;
+      min-height: 82px;
+      padding: 10px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 5px solid var(--sun);
+      box-shadow: 0 9px 0 rgba(30, 35, 48, 0.18);
+      display: grid;
+      place-items: center;
+      font-size: 36px;
+    }
+
+    .play-panel {
+      padding: clamp(14px, 2vw, 24px);
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 16px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.7)),
+        repeating-linear-gradient(45deg, rgba(67, 168, 232, 0.13) 0 14px, rgba(255, 211, 77, 0.12) 14px 28px);
+    }
+
+    .sentence {
+      min-height: 94px;
+      padding: 14px;
+      border-radius: 20px;
+      border: 3px dashed rgba(30, 35, 48, 0.2);
+      background: #fffdf7;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: clamp(21px, 2.25vw, 34px);
+      font-weight: 900;
+      line-height: 1.25;
+    }
+
+    .given {
+      white-space: nowrap;
+    }
+
+    .blank,
+    .answer-piece {
+      min-height: 44px;
+      padding: 5px 14px 7px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .blank {
+      min-width: 130px;
+      border: 3px solid rgba(30, 35, 48, 0.18);
+      background: #f1f4ff;
+      color: rgba(30, 35, 48, 0.36);
+    }
+
+    .answer-piece {
+      color: #ffffff;
+      background: var(--grape);
+      box-shadow: inset 0 -5px 0 rgba(30, 35, 48, 0.18);
+    }
+
+    .sentence.complete {
+      gap: 0;
+      padding: 16px 18px;
+      border-style: solid;
+      border-color: #177e5f;
+      background: #e8fff5;
+      box-shadow: inset 0 0 0 4px rgba(35, 166, 120, 0.12);
+    }
+
+    .sentence.complete .long-block {
+      width: 100%;
+      padding: 14px 18px 16px;
+      border-radius: 18px;
+      color: #ffffff;
+      background: linear-gradient(90deg, #177e5f, #23a678, #43a8e8);
+      box-shadow: 0 8px 0 rgba(30, 35, 48, 0.14);
+    }
+
+    .slots {
+      display: grid;
+      grid-template-columns: 0.9fr 1.4fr;
+      gap: 10px;
+      min-height: 62px;
+    }
+
+    .slot {
+      border-radius: 18px;
+      border: 3px solid rgba(30, 35, 48, 0.14);
+      background: rgba(255, 255, 255, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      min-width: 0;
+    }
+
+    .slot .answer-piece {
+      font-size: clamp(18px, 2vw, 27px);
+      width: 100%;
+      min-height: 48px;
+    }
+
+    .word-bank {
+      align-content: start;
+      display: grid;
+      gap: 12px;
+      min-height: 0;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .word-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.6);
+      border: 2px solid rgba(255, 255, 255, 0.74);
+    }
+
+    .word {
+      border: 0;
+      border-radius: 14px;
+      color: #ffffff;
+      cursor: pointer;
+      font: inherit;
+      font-size: clamp(18px, 1.6vw, 24px);
+      font-weight: 900;
+      line-height: 1.1;
+      padding: 12px 16px 14px;
+      min-height: 52px;
+      box-shadow: 0 6px 0 rgba(30, 35, 48, 0.2);
+      transition: transform 130ms ease, box-shadow 130ms ease, filter 130ms ease;
+    }
+
+    .word.country {
+      background: var(--sky);
+    }
+
+    .word.food {
+      background: var(--berry);
+    }
+
+    .word:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+      box-shadow: 0 8px 0 rgba(30, 35, 48, 0.18);
+    }
+
+    .word:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 rgba(30, 35, 48, 0.16);
+    }
+
+    .word[disabled] {
+      opacity: 0.35;
+      cursor: default;
+      transform: none;
+      filter: grayscale(0.15);
+      box-shadow: none;
+    }
+
+    .feedback {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      letter-spacing: 0;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.55);
+      border: 2px solid rgba(255, 255, 255, 0.74);
+    }
+
+    .shake {
+      animation: shake 300ms ease;
+    }
+
+    .pop {
+      animation: pop 420ms ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-5px); }
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.94); }
+      60% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    @media (max-width: 880px) {
+      .board {
+        grid-template-columns: 1fr;
+      }
+
+      .photo-panel,
+      .photo {
+        min-height: 290px;
+        max-height: 42vh;
+      }
+    }
+
+    @media (max-width: 580px) {
+      .game {
+        width: min(100vw - 18px, 1180px);
+        padding-top: 10px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .score {
+        flex-wrap: wrap;
+      }
+
+      .dot {
+        width: 30px;
+        height: 30px;
+      }
+
+      .icon-button {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+      }
+
+      .slots {
+        grid-template-columns: 1fr;
+      }
+
+      .sentence {
+        font-size: 22px;
+      }
+
+      .word {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header class="topbar">
+      <div class="score" id="score" aria-hidden="true"></div>
+      <div class="iconbar">
+        <button class="icon-button" id="soundButton" aria-label="sound">♪</button>
+        <button class="icon-button" id="resetButton" aria-label="reset">↻</button>
+        <button class="icon-button" id="nextButton" aria-label="next">▶</button>
+      </div>
+    </header>
+
+    <section class="board">
+      <div class="photo-panel">
+        <img class="photo" id="photo" alt="" />
+        <div class="stamp" id="stamp" aria-hidden="true"></div>
+      </div>
+
+      <div class="play-panel">
+        <div class="sentence" id="sentence"></div>
+        <div class="slots">
+          <div class="slot" id="countrySlot"></div>
+          <div class="slot" id="foodSlot"></div>
+        </div>
+        <div class="word-bank" id="wordBank"></div>
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const lessons = [
+      {
+        country: "the USA",
+        foods: ["toast", "egg", "bacon", "pancakes"],
+        image: "../../Pictures/Breakfast/the USA.png",
+        stamp: "★"
+      },
+      {
+        country: "Japan",
+        foods: ["fermented soybeans", "rice", "fish", "miso soup"],
+        image: "../../Pictures/Breakfast/Japan.png",
+        stamp: "○"
+      },
+      {
+        country: "France",
+        foods: ["croissant", "baguette"],
+        image: "../../Pictures/Breakfast/France.png",
+        stamp: "◇"
+      },
+      {
+        country: "Philippines",
+        foods: ["fried rice", "fried egg", "beef"],
+        image: "../../Pictures/Breakfast/Philippines.png",
+        stamp: "☀"
+      },
+      {
+        country: "Spain",
+        foods: ["churros", "pastries", "bread with tomato", "pastries"],
+        image: "../../Pictures/Breakfast/Spain.png",
+        stamp: "✦"
+      }
+    ];
+
+    const countries = lessons.map((item) => item.country);
+    const foods = [...new Set(lessons.flatMap((item) => item.foods))];
+    const state = {
+      index: 0,
+      country: null,
+      foods: [],
+      solved: new Set(),
+      muted: false,
+      audio: null
+    };
+
+    const photo = document.getElementById("photo");
+    const stamp = document.getElementById("stamp");
+    const score = document.getElementById("score");
+    const sentence = document.getElementById("sentence");
+    const countrySlot = document.getElementById("countrySlot");
+    const foodSlot = document.getElementById("foodSlot");
+    const wordBank = document.getElementById("wordBank");
+    const feedback = document.getElementById("feedback");
+    const resetButton = document.getElementById("resetButton");
+    const nextButton = document.getElementById("nextButton");
+    const soundButton = document.getElementById("soundButton");
+
+    function currentLesson() {
+      return lessons[state.index];
+    }
+
+    function joinFoods(list) {
+      if (list.length < 2) return list.join("");
+      return `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+    }
+
+    function ensureAudio() {
+      if (!state.audio) {
+        state.audio = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (state.audio.state === "suspended") {
+        state.audio.resume();
+      }
+      return state.audio;
+    }
+
+    function tone(frequency, start, duration, type, gainLevel) {
+      if (state.muted) return;
+      const audio = ensureAudio();
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(frequency, audio.currentTime + start);
+      gain.gain.setValueAtTime(0.0001, audio.currentTime + start);
+      gain.gain.exponentialRampToValueAtTime(gainLevel, audio.currentTime + start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + start + duration);
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start(audio.currentTime + start);
+      osc.stop(audio.currentTime + start + duration + 0.02);
+    }
+
+    function correctSound() {
+      tone(523.25, 0, 0.12, "sine", 0.18);
+      tone(659.25, 0.1, 0.12, "sine", 0.18);
+      tone(783.99, 0.2, 0.18, "triangle", 0.2);
+    }
+
+    function wrongSound() {
+      tone(180, 0, 0.16, "sawtooth", 0.12);
+      tone(130, 0.13, 0.18, "sawtooth", 0.1);
+    }
+
+    function shuffle(items) {
+      return [...items].sort(() => Math.random() - 0.5);
+    }
+
+    function makePiece(text) {
+      const span = document.createElement("span");
+      span.className = "answer-piece";
+      span.textContent = text;
+      return span;
+    }
+
+    function renderScore() {
+      score.innerHTML = "";
+      lessons.forEach((_, i) => {
+        const dot = document.createElement("div");
+        dot.className = `dot${state.solved.has(i) ? " done" : ""}`;
+        score.appendChild(dot);
+      });
+    }
+
+    function renderSentence() {
+      const lesson = currentLesson();
+      sentence.className = "sentence";
+      sentence.innerHTML = "";
+
+      if (isComplete()) {
+        sentence.classList.add("complete", "pop");
+        const longBlock = document.createElement("div");
+        longBlock.className = "long-block";
+        longBlock.textContent = `People in ${lesson.country} would like some ${joinFoods(lesson.foods)} for breakfast.`;
+        sentence.appendChild(longBlock);
+        return;
+      }
+
+      const chunks = [
+        { type: "given", text: "People in" },
+        { type: "country" },
+        { type: "given", text: "would like some" },
+        { type: "food" },
+        { type: "given", text: "for breakfast." }
+      ];
+
+      chunks.forEach((chunk) => {
+        if (chunk.type === "given") {
+          const span = document.createElement("span");
+          span.className = "given";
+          span.textContent = chunk.text;
+          sentence.appendChild(span);
+        }
+
+        if (chunk.type === "country") {
+          sentence.appendChild(state.country ? makePiece(state.country) : makeBlank("country"));
+        }
+
+        if (chunk.type === "food") {
+          sentence.appendChild(state.foods.length ? makePiece(joinFoods(state.foods)) : makeBlank("food"));
+        }
+      });
+    }
+
+    function makeBlank(type) {
+      const blank = document.createElement("span");
+      blank.className = "blank";
+      blank.textContent = type === "country" ? "?" : "?";
+      return blank;
+    }
+
+    function renderSlots() {
+      countrySlot.innerHTML = "";
+      foodSlot.innerHTML = "";
+      if (state.country) countrySlot.appendChild(makePiece(state.country));
+      if (state.foods.length) foodSlot.appendChild(makePiece(joinFoods(state.foods)));
+    }
+
+    function renderWordBank() {
+      const lesson = currentLesson();
+      wordBank.innerHTML = "";
+
+      const countryGroup = document.createElement("div");
+      countryGroup.className = "word-group";
+      shuffle(countries).forEach((text) => {
+        countryGroup.appendChild(makeWord(text, "country", isComplete() || state.country === text));
+      });
+
+      const foodGroup = document.createElement("div");
+      foodGroup.className = "word-group";
+      shuffle(foods).forEach((text) => {
+        const neededCount = lesson.foods.filter((food) => food === text).length;
+        const usedCount = state.foods.filter((food) => food === text).length;
+        const disabled = isComplete() || (neededCount > 0 && usedCount >= neededCount);
+        foodGroup.appendChild(makeWord(text, "food", disabled));
+      });
+
+      wordBank.appendChild(countryGroup);
+      wordBank.appendChild(foodGroup);
+    }
+
+    function makeWord(text, type, disabled) {
+      const button = document.createElement("button");
+      button.className = `word ${type}`;
+      button.type = "button";
+      button.textContent = text;
+      button.disabled = Boolean(disabled);
+      button.addEventListener("click", () => chooseWord(text, type, button));
+      return button;
+    }
+
+    function chooseWord(text, type, button) {
+      const lesson = currentLesson();
+      ensureAudio();
+
+      if (type === "country") {
+        if (text === lesson.country && !state.country) {
+          state.country = text;
+          correctSound();
+          feedback.textContent = "✓";
+        } else {
+          wrong(button);
+        }
+      }
+
+      if (type === "food") {
+        const expected = lesson.foods[state.foods.length];
+        if (text === expected) {
+          state.foods.push(text);
+          correctSound();
+          feedback.textContent = "✓";
+        } else {
+          wrong(button);
+        }
+      }
+
+      if (isComplete()) {
+        state.solved.add(state.index);
+        feedback.textContent = "✓ ✓ ✓";
+        correctSound();
+      }
+
+      render();
+    }
+
+    function wrong(button) {
+      wrongSound();
+      feedback.textContent = "×";
+      button.classList.remove("shake");
+      requestAnimationFrame(() => button.classList.add("shake"));
+    }
+
+    function isComplete() {
+      const lesson = currentLesson();
+      return state.country === lesson.country && state.foods.join("|") === lesson.foods.join("|");
+    }
+
+    function resetRound() {
+      state.country = null;
+      state.foods = [];
+      feedback.textContent = "";
+      render();
+    }
+
+    function nextRound() {
+      state.index = (state.index + 1) % lessons.length;
+      resetRound();
+    }
+
+    function render() {
+      const lesson = currentLesson();
+      photo.src = lesson.image;
+      stamp.textContent = lesson.stamp;
+      renderScore();
+      renderSentence();
+      renderSlots();
+      renderWordBank();
+      soundButton.textContent = state.muted ? "♩" : "♪";
+    }
+
+    resetButton.addEventListener("click", resetRound);
+    nextButton.addEventListener("click", nextRound);
+    soundButton.addEventListener("click", () => {
+      state.muted = !state.muted;
+      soundButton.textContent = state.muted ? "♩" : "♪";
+    });
+
+    render();
+  </script>
+</body>
+</html>
